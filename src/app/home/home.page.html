@@ -1,15 +1,17 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
-    <ion-title>Mapa de Ubicación</ion-title>
+    <ion-title>
+      Mapa de Ubicación
+    </ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="mapa-container" id="mapId"></div>
+  <div id="mapId"></div>
 
   <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button (click)="obtenerPunto()" color="success">
-      <ion-icon name="locate"></ion-icon>
+    <ion-fab-button color="success" (click)="obtenerPunto()">
+      <ion-icon name="locate-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>
 </ion-content>

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { Geolocation } from '@capacitor/geolocation';
 import * as L from 'leaflet';
 
@@ -7,51 +7,82 @@ import * as L from 'leaflet';
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: false,
-  
 })
-export class HomePage implements OnInit, OnDestroy {
+export class HomePage implements OnDestroy {
   private map!: L.Map;
   private marker!: L.Marker;
+  private resizeObserver!: ResizeObserver;
 
   constructor() {}
 
-  ngOnInit() {
-    // Inicializamos el mapa en una ubicación por defecto (ej. Bogotá, Colombia) 
-    // hasta que el usuario decida localizarse.
+  ionViewDidEnter() {
     this.initMap();
   }
 
   private initMap() {
+    if (this.map) {
+      this.map.remove();
+    }
+
+    // Inicializamos el mapa con los controles nativos limpios
     this.map = L.map('mapId', {
-      zoomControl: false // Ocultamos los botones +/- por defecto para una interfaz más limpia
-    }).setView([4.60971, -74.08175], 12); 
+      zoomControl: false,
+      attributionControl: false
+    }).setView([4.60971, -74.08175], 12);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      attribution: ''
     }).addTo(this.map);
 
-    // Agregamos el control de zoom en una esquina más accesible si lo deseas
-    L.control.zoom({ position: 'topright' }).addTo(this.map);
+    // 🔥 SOLUCIÓN ESTRICTA 1: Forzar actualización inmediata
+    this.map.invalidateSize();
+
+    // 🔥 SOLUCIÓN ESTRICTA 2: Un tiempo de espera más holgado por si el dispositivo es lento
+    setTimeout(() => {
+      if (this.map) {
+        this.map.invalidateSize();
+      }
+    }, 800);
+
+    // 🔥 SOLUCIÓN ESTRICTA 3: Monitorear el contenedor en tiempo real
+    const mapContainer = document.getElementById('mapId');
+    if (mapContainer) {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.map) {
+          this.map.invalidateSize();
+        }
+      });
+      this.resizeObserver.observe(mapContainer);
+    }
   }
 
   async obtenerPunto() {
     try {
+      let status = await Geolocation.checkPermissions();
+      
+      if (status.location === 'denied' || status.location === 'prompt' || status.location === 'prompt-with-rationale') {
+        status = await Geolocation.requestPermissions({ permissions: ['location'] });
+        if (status.location !== 'granted') {
+          alert('Se requieren los permisos de ubicación para mostrar tu posición.');
+          return;
+        }
+      }
+
       const position = await Geolocation.getCurrentPosition({
-        enableHighAccuracy: true
+        enableHighAccuracy: true,
+        timeout: 15000
       });
       
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
 
-      // Icono personalizado apuntando a la imagen que vas a guardar
       const customIcon = L.icon({
         iconUrl: 'assets/icon/marker-map.png',
-        iconSize: [45, 45],
-        iconAnchor: [22, 45], // El punto de anclaje debe ser la base inferior central del pin
+        iconSize: [40, 40],
+        iconAnchor: [20, 40],
         popupAnchor: [0, -40]
       });
 
-      // Si el marcador ya existe, solo le movemos la posición. Si no, lo creamos.
       if (this.marker) {
         this.marker.setLatLng([lat, lng]);
       } else {
@@ -59,16 +90,21 @@ export class HomePage implements OnInit, OnDestroy {
         this.marker.bindPopup('<b>¡Estás aquí!</b>').openPopup();
       }
 
-      // Animación suave hacia la ubicación actual con un zoom de 16
       this.map.setView([lat, lng], 16);
+      
+      // Volvemos a asegurar el tamaño al centrar la ubicación
+      this.map.invalidateSize();
 
     } catch (error) {
-      console.error('Error al obtener la ubicación', error);
+      console.error('Error al obtener ubicación:', error);
+      alert('Asegúrate de tener el GPS encendido en tu dispositivo.');
     }
   }
 
-  // Buena práctica: Destruir el mapa al salir de la vista para liberar memoria
   ngOnDestroy() {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+    }
     if (this.map) {
       this.map.remove();
     }

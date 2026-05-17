@@ -1,14 +1,18 @@
-// Importación crítica de los estilos de Leaflet
-@import '~leaflet/dist/leaflet.css';
-
-.mapa-container {
-  width: 100%;
-  height: 100%;
-  z-index: 1; /* Asegura que quede debajo de los componentes de Ionic */
+#mapId {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  z-index: 1;
 }
 
-// Estilo extra opcional para que el popup se vea más limpio
-.leaflet-popup-content-wrapper {
-  border-radius: 8px;
-  font-family: var(--ion-font-family, inherit);
+ion-content {
+  position: relative;
+  --background: #e5e3df;
+  width: 100%;
+  height: 100%;
 }
